@@ -2,13 +2,14 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
-import { LogOut, Menu, X, Sun, Moon, LayoutDashboard } from 'lucide-react'
+import { LogOut, Menu, X, Sun, Moon, LayoutDashboard, ChevronRight } from 'lucide-react'
 import { useTheme } from './ThemeProvider'
 
 export default function Navbar() {
     const [user, setUser] = useState<any>(null)
     const [isOpen, setIsOpen] = useState(false)
     const [mounted, setMounted] = useState(false)
+    const [scrolled, setScrolled] = useState(false)
     const router = useRouter()
     const pathname = usePathname()
     const { theme, toggleTheme } = useTheme()
@@ -21,13 +22,21 @@ export default function Navbar() {
             setUser(JSON.parse(savedUser))
         }
 
+        const handleScroll = () => {
+            setScrolled(window.scrollY > 20)
+        }
+        window.addEventListener('scroll', handleScroll)
+
         // Listen for storage changes (login/logout from other tabs)
         const handleStorage = () => {
             const savedUser = localStorage.getItem('user')
             setUser(savedUser ? JSON.parse(savedUser) : null)
         }
         window.addEventListener('storage', handleStorage)
-        return () => window.removeEventListener('storage', handleStorage)
+        return () => {
+            window.removeEventListener('storage', handleStorage)
+            window.removeEventListener('scroll', handleScroll)
+        }
     }, [])
 
     const handleLogout = () => {
@@ -42,11 +51,9 @@ export default function Navbar() {
         return (
             <Link
                 href={href}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-colors
-                    ${isActive
-                        ? 'bg-[var(--bg-hover)] text-[var(--text-primary)]'
-                        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
-                    }`}
+                className={`flex items-center gap-2 text-sm font-medium transition-colors nav-link
+                    ${isActive ? 'text-[var(--brand-primary)]' : 'text-[var(--text-secondary)]'}
+                `}
             >
                 {Icon && <Icon size={16} />}
                 {children}
@@ -55,141 +62,103 @@ export default function Navbar() {
     }
 
     return (
-        <nav className="sticky top-0 z-50 bg-[var(--bg-primary)] border-b border-[var(--border-default)]">
-            <div className="max-w-6xl mx-auto px-4 sm:px-6">
-                <div className="flex items-center justify-between h-12">
-                    {/* Left: Brand + Nav */}
-                    <div className="flex items-center gap-4">
+        <header className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled ? 'pt-4 px-4' : 'pt-0 px-0'}`}>
+            <nav className={`max-w-6xl mx-auto transition-all duration-300 
+                ${scrolled
+                    ? 'bg-[var(--glass-bg)] backdrop-blur-md border border-[var(--glass-border)] shadow-lg rounded-2xl px-6 py-3'
+                    : 'bg-transparent px-6 py-4 border-b border-transparent'
+                }`}>
+
+                <div className="flex items-center justify-between">
+                    {/* Brand */}
+                    <div className="flex items-center gap-8">
                         <Link href="/" className="flex items-center gap-2 group">
-                            <div className="w-6 h-6 bg-[var(--text-primary)] rounded flex items-center justify-center">
-                                <span className="text-[var(--bg-primary)] font-bold text-xs">O</span>
+                            <div className="w-8 h-8 bg-gradient-to-br from-[var(--brand-primary)] to-[var(--brand-secondary)] rounded-lg flex items-center justify-center shadow-lg transform group-hover:rotate-6 transition-transform">
+                                <span className="text-white font-bold text-lg">O</span>
                             </div>
-                            <span className="text-sm font-semibold text-[var(--text-primary)] hidden sm:block">
+                            <span className="text-lg font-bold bg-clip-text text-transparent bg-gradient-to-r from-[var(--text-primary)] to-[var(--text-secondary)]">
                                 OptiFlow
                             </span>
                         </Link>
 
-                        {user && (
-                            <div className="hidden md:flex items-center gap-1 ml-2">
-                                <NavLink href="/dashboard" icon={LayoutDashboard}>Dashboard</NavLink>
-                                <NavLink href="/dashboard/whiteboards" icon={LayoutDashboard}>Flows</NavLink>
-                            </div>
-                        )}
+                        {/* Desktop Links */}
+                        <div className="hidden md:flex items-center gap-6">
+                            {user ? (
+                                <>
+                                    <NavLink href="/dashboard" icon={LayoutDashboard}>Dashboard</NavLink>
+                                    <NavLink href="/dashboard/whiteboards" icon={LayoutDashboard}>Flows</NavLink>
+                                </>
+                            ) : (
+                                <>
+                                    <Link href="/features" className="text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Features</Link>
+                                    <Link href="/pricing" className="text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">Pricing</Link>
+                                </>
+                            )}
+                        </div>
                     </div>
 
-                    {/* Right: Actions */}
-                    <div className="flex items-center gap-2">
-                        {/* Theme Toggle - only show when mounted to avoid hydration mismatch */}
+                    {/* Right Actions */}
+                    <div className="flex items-center gap-4">
                         {mounted && (
                             <button
                                 onClick={toggleTheme}
-                                className="p-2 rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors"
-                                aria-label="Toggle theme"
+                                className="p-2 rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] transition-colors"
                             >
                                 {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
                             </button>
                         )}
 
-                        {/* Desktop Nav */}
-                        <div className="hidden md:flex items-center gap-2">
+                        <div className="hidden md:flex items-center gap-3">
                             {user ? (
                                 <>
-                                    <div className="flex items-center gap-2 px-3 py-1.5 text-sm text-[var(--text-secondary)]">
-                                        <div className="w-6 h-6 rounded-full bg-[var(--accent-blue)] flex items-center justify-center">
-                                            <span className="text-white text-xs font-medium">
-                                                {user.email?.charAt(0).toUpperCase()}
-                                            </span>
+                                    <div className="flex items-center gap-2 px-3 py-1.5 text-sm text-[var(--text-secondary)] bg-[var(--bg-tertiary)] rounded-full">
+                                        <div className="w-6 h-6 rounded-full bg-gradient-to-r from-[var(--brand-primary)] to-[var(--brand-secondary)] flex items-center justify-center text-white text-xs font-bold">
+                                            {user.email?.charAt(0).toUpperCase()}
                                         </div>
-                                        <span className="max-w-[120px] truncate hidden lg:block">
-                                            {user.user_metadata?.full_name || user.email}
-                                        </span>
+                                        <span className="truncate max-w-[100px]">{user.user_metadata?.full_name || user.email}</span>
                                     </div>
-                                    <button
-                                        onClick={handleLogout}
-                                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm text-[var(--text-secondary)] hover:bg-[var(--accent-red)]/10 hover:text-[var(--accent-red)] transition-colors"
-                                    >
-                                        <LogOut size={15} />
-                                        <span>Logout</span>
+                                    <button onClick={handleLogout} className="text-[var(--text-secondary)] hover:text-[var(--accent-red)] transition-colors">
+                                        <LogOut size={20} />
                                     </button>
                                 </>
                             ) : (
                                 <>
-                                    <NavLink href="/login">Sign in</NavLink>
-                                    <Link
-                                        href="/register"
-                                        className="btn-primary text-sm"
-                                    >
+                                    <Link href="/login" className="text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+                                        Sign in
+                                    </Link>
+                                    <Link href="/register" className="btn-primary text-sm flex items-center gap-1 group">
                                         Get Started
+                                        <ChevronRight size={16} className="group-hover:translate-x-0.5 transition-transform" />
                                     </Link>
                                 </>
                             )}
                         </div>
 
-                        {/* Mobile Menu Button */}
-                        <button
-                            onClick={() => setIsOpen(!isOpen)}
-                            className="md:hidden p-2 rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] transition-colors"
-                            aria-label="Toggle menu"
-                        >
-                            {isOpen ? <X size={20} /> : <Menu size={20} />}
+                        {/* Mobile Toggle */}
+                        <button onClick={() => setIsOpen(!isOpen)} className="md:hidden text-[var(--text-primary)]">
+                            {isOpen ? <X size={24} /> : <Menu size={24} />}
                         </button>
                     </div>
                 </div>
-            </div>
 
-            {/* Mobile Menu */}
-            {isOpen && (
-                <div className="md:hidden bg-[var(--bg-primary)] border-t border-[var(--border-default)]">
-                    <div className="px-4 py-3 space-y-1">
+                {/* Mobile Menu */}
+                {isOpen && (
+                    <div className="md:hidden pt-4 pb-2 space-y-2 border-t border-[var(--border-default)] mt-4">
                         {user ? (
                             <>
-                                <div className="flex items-center gap-2 px-3 py-2 text-sm text-[var(--text-secondary)]">
-                                    <div className="w-6 h-6 rounded-full bg-[var(--accent-blue)] flex items-center justify-center">
-                                        <span className="text-white text-xs font-medium">
-                                            {user.email?.charAt(0).toUpperCase()}
-                                        </span>
-                                    </div>
-                                    <span className="truncate">
-                                        {user.user_metadata?.full_name || user.email}
-                                    </span>
-                                </div>
-                                <Link
-                                    href="/dashboard"
-                                    className="flex items-center gap-2 px-3 py-2 rounded-md text-sm text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
-                                    onClick={() => setIsOpen(false)}
-                                >
-                                    <LayoutDashboard size={16} />
-                                    Dashboard
-                                </Link>
-                                <button
-                                    onClick={() => { handleLogout(); setIsOpen(false); }}
-                                    className="flex items-center gap-2 w-full px-3 py-2 rounded-md text-sm text-[var(--accent-red)] hover:bg-[var(--accent-red)]/10"
-                                >
-                                    <LogOut size={16} />
-                                    Logout
-                                </button>
+                                <Link href="/dashboard" className="block px-4 py-2 rounded-lg hover:bg-[var(--bg-hover)]">Dashboard</Link>
+                                <button onClick={handleLogout} className="w-full text-left px-4 py-2 rounded-lg hover:bg-[var(--bg-hover)] text-[var(--accent-red)]">Logout</button>
                             </>
                         ) : (
                             <>
-                                <Link
-                                    href="/login"
-                                    className="block px-3 py-2 rounded-md text-sm text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
-                                    onClick={() => setIsOpen(false)}
-                                >
-                                    Sign in
-                                </Link>
-                                <Link
-                                    href="/register"
-                                    className="block px-3 py-2 rounded-md text-sm text-center btn-primary"
-                                    onClick={() => setIsOpen(false)}
-                                >
-                                    Get Started
-                                </Link>
+                                <Link href="/features" className="block px-4 py-2 rounded-lg hover:bg-[var(--bg-hover)]">Features</Link>
+                                <Link href="/login" className="block px-4 py-2 rounded-lg hover:bg-[var(--bg-hover)]">Sign in</Link>
+                                <Link href="/register" className="block px-4 py-2 rounded-lg bg-[var(--brand-primary)] text-white font-medium">Get Started</Link>
                             </>
                         )}
                     </div>
-                </div>
-            )}
-        </nav>
+                )}
+            </nav>
+        </header>
     )
 }
